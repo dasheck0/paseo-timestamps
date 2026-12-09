@@ -25,6 +25,10 @@ export function transformMessage(role: "user" | "assistant") {
     ) {
       return undefined;
     }
+    // Paseo owns system-envelope rendering, including notification payloads and reminders.
+    if (/^\s*<paseo-system(?:\s|>)/.test(item.text)) {
+      return undefined;
+    }
     // Standalone encoded attachments must remain with the native host renderer.
     if (/^data:[^,\s]*;base64,[a-z\d+/=\s]+$/i.test(item.text.trim())) {
       return undefined;
@@ -42,13 +46,21 @@ export function transformMessage(role: "user" | "assistant") {
     ) {
       return undefined;
     }
+    // Hide internal blocks even inside examples; unfinished streaming blocks run to EOF.
+    const text = item.text.replace(
+      /<(system-reminder|paseo-system)(?=[\s>])[^>]*(?:>[\s\S]*?(?:<\/\1\s*>|$)|$)/g,
+      "",
+    );
+    if (text.trim().length === 0) {
+      return undefined;
+    }
     return {
       items: [
         {
           type: "plugin" as const,
           kind: MESSAGE_KIND,
           version: MESSAGE_VERSION,
-          data: messageReplacementSchema.parse({ role, text: item.text, phase }),
+          data: messageReplacementSchema.parse({ role, text, phase }),
         },
       ],
     };
