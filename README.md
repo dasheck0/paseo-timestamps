@@ -15,7 +15,7 @@ Adds local date and time labels to user and assistant messages, with rendered as
 Requires **Paseo 0.13.2 or later on both client and daemon**, with plugins enabled.
 
 ```sh
-paseo plugin install git:dasheck0/paseo-timestamps --ref v1.0.0
+paseo plugin install git:dasheck0/paseo-timestamps --ref v1.0.1
 ```
 
 For unreleased changes, use `--ref develop` instead. See the [release checklist](docs/releasing.md). To remove the plugin:
@@ -38,6 +38,8 @@ paseo plugin remove paseo-timestamps
 Attachment-bearing or special messages stay native when recognizable. **Paseo can omit attachment metadata from the transformer input, so mixed text-and-attachment messages can lose their previews.** If attachments or complete native feature parity are essential, do not enable this renderer. Removing it restores native rendering without rewriting message history.
 
 Other plugins that transform the same messages can take precedence. This plugin does not change their settings. See [compatibility](docs/compatibility.md) for details.
+
+Internal `system-reminder` and `paseo-system` blocks are hidden from mixed-message display, including manually written examples. Original history is unchanged; messages beginning with a Paseo system envelope stay native.
 
 Client-only: no backend, credentials, analytics, or additional network requests.
 

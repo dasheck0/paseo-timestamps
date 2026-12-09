@@ -3,6 +3,60 @@ import { transformMessage } from "./transform";
 import { messageReplacementSchema } from "./message-schema";
 
 describe("public timeline transformers", () => {
+  it.each(["user", "assistant"] as const)("leaves Paseo system envelopes to the native renderer for %s", (role) => {
+    for (const phase of ["streaming", "complete"] as const) {
+      for (const text of [
+        '<paseo-system version="1" kind="agent-notification" event="finished">',
+        '\n <paseo-system version="1" kind="agent-notification" event="finished">&lt;agent-response&gt;Done&lt;/agent-response&gt;</paseo-system>\n<system-reminder>Internal context</system-reminder>',
+        "<paseo-system>Internal context</paseo-system>",
+      ]) {
+        expect(transformMessage(role)({ item: { type: `${role}_message`, text }, phase })).toBeUndefined();
+      }
+    }
+  });
+
+  it.each(["user", "assistant"] as const)("preserves ordinary text and markup for %s", (role) => {
+    for (const text of [
+      "<paseo-system-example>Not a system envelope</paseo-system-example>",
+      "<system-reminder-example>Ordinary markup</system-reminder-example>",
+      "<section>Ordinary markup</section>",
+    ]) {
+      expect(transformMessage(role)({ item: { type: `${role}_message`, text }, phase: "complete" })?.items[0].data.text).toBe(text);
+    }
+  });
+
+  it.each(["user", "assistant"] as const)("hides internal blocks only in replacement data for %s in both phases", (role) => {
+    for (const phase of ["streaming", "complete"] as const) {
+      for (const [text, visible] of [
+        ["Before<system-reminder>secret</system-reminder> after", "Before after"],
+        ['Before<paseo-system version="1">secret</paseo-system> after', "Before after"],
+        ['A<system-reminder>one\ntwo</system-reminder>B<paseo-system kind="test">three\nfour</paseo-system>C', "ABC"],
+        ["Before<system-reminder>unfinished\nsecret", "Before"],
+        ['Before<paseo-system kind="test">unfinished', "Before"],
+        ['Before<paseo-system kind="unfinished', "Before"],
+        ["A<system-reminder>hidden</system-reminder>B<system-reminder>unfinished", "AB"],
+        ['```xml\n<paseo-system version="1">Example</paseo-system>\n```', "```xml\n\n```"],
+        ["> <system-reminder>Example</system-reminder>", "> "],
+      ]) {
+        const item = Object.freeze({ type: `${role}_message` as const, text });
+        expect(transformMessage(role)({ item, phase })?.items[0].data).toEqual({ role, text: visible, phase });
+        expect(item.text).toBe(text);
+      }
+    }
+  });
+
+  it.each(["user", "assistant"] as const)("keeps empty cleaned %s messages native", (role) => {
+    for (const phase of ["streaming", "complete"] as const) {
+      for (const text of [
+        "<system-reminder>secret</system-reminder>",
+        " \n<system-reminder>unfinished",
+        ' <system-reminder>secret</system-reminder>\n<paseo-system kind="test">secret</paseo-system> ',
+      ]) {
+        expect(transformMessage(role)({ item: { type: `${role}_message`, text }, phase })).toBeUndefined();
+      }
+    }
+  });
+
   it("preserves exact text and uses no fabricated item identity", () => {
     const text = "  Keep **all** text.\n\n[link](https://example.test)  ";
     const input = { item: { type: "user_message", text, messageId: "u-1" }, phase: "complete" } as const;

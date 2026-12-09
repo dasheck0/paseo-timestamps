@@ -53,3 +53,10 @@ The automated renderer tests mock host components. They do not certify device be
 - Git-based Paseo installation does not require an npm publication. Treat npm publication, marketplace listing, and GitHub release creation as separate explicit decisions.
 
 Do not embed credentials or personal configuration in any release asset.
+
+## 1.0.1 verification — 2026-12-09
+
+- Clean dependency installation with lifecycle scripts disabled; lint, build, typecheck, package checks and all 42 tests passed. Tests also passed with Europe/Berlin and America/Los_Angeles timezones.
+- The local development plugin was tested in Paseo and accepted by the maintainer for both native system messages and filtering internal blocks from mixed messages.
+- `npm audit` reports 21 development-tree findings (19 moderate, one high, one critical). `npm audit --omit=dev` reports zero findings. This client-only plugin declares no installed runtime dependencies or preparation commands; Paseo supplies its host libraries. Development-tool updates are deferred to a separate change rather than changing the supported React Native/SDK baseline in this patch. These findings still apply when working on the development checkout.
+- The package dry run contains only the 15 reviewed release files, with no tests, credentials or local agent state.

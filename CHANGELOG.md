@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 — 2026-12-09
 
 - Fix the plugin crashing on clients whose JS engine lacks `Intl.RelativeTimeFormat` (e.g. the Paseo mobile app), which hid every message. Fall back to plain "Today"/"Yesterday" labels and guard medium-date formatting.
+- Leave Paseo system-envelope messages with the native renderer.
+- Hide internal `system-reminder` and `paseo-system` blocks from mixed-message display, including unfinished streaming blocks, without modifying stored history.
+- Add regression coverage for both message roles and streaming phases. Filtering intentionally also hides manually written examples of these internal blocks.
 
 ## 1.0.0 — 2026-10-27
 
